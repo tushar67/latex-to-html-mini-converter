@@ -1,0 +1,189 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{{PAGE_TITLE}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- MathJax -->
+  <script id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    body {
+      display: flex;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #fff;
+    }
+
+    nav {
+      width: 260px;
+      background: #f5f7fa;
+      padding: 20px;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid #e4e6ea;
+    }
+
+    nav ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    nav ul li {
+      margin: 8px 0;
+    }
+
+    nav ul li a {
+      text-decoration: none;
+      color: #2c3e50;
+      font-size: 15px;
+      display: block;
+    }
+
+    main {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+    }
+
+    header {
+      border-bottom: 1px solid #eee;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h1, h2, h3 {
+      font-weight: 600;
+      color: #2c3e50;
+    }
+
+    p {
+      margin: 12px 0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    /* Numbered equations */
+    .numbered-equation {
+      border-left: 4px solid #4b7bec;
+      background: #f8faff;
+      padding: 12px;
+      margin: 20px 0;
+      position: relative;
+      border-radius: 5px;
+    }
+
+    .numbered-equation:after {
+      content: counter(eq);
+      counter-increment: eq;
+      position: absolute;
+      right: 12px;
+      top: 10px;
+      padding: 3px 8px;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    body {
+      counter-reset: eq;
+    }
+
+    /* Equation popup */
+    .equation-popup {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #ccc;
+      padding: 10px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 9999;
+      max-width: 280px;
+      font-size: 0.85rem;
+    }
+
+    .equation-popup button {
+      margin-top: 6px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    img {
+      max-width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <h3>Contents</h3>
+    {{SIDEBAR}}
+  </nav>
+
+  <main>
+    <header>
+      <h1>{{PAGE_TITLE}}</h1>
+
+      <!-- PDF Export Button -->
+      <button id="pdf-btn"
+        style="padding: 8px 14px; border-radius: 6px; border: 1px solid #bbb; cursor: pointer;">
+        Export PDF
+      </button>
+    </header>
+
+    <article>
+      {{CONTENT}}
+    </article>
+  </main>
+
+  <!-- Equation popup -->
+  <div id="eq-popup" class="equation-popup"></div>
+
+  <!-- PDFMake library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+  <!-- PDF Export Script -->
+  <script>
+  document.getElementById("pdf-btn").addEventListener("click", () => {
+      const text = document.querySelector("main").innerText;
+      pdfMake.createPdf({ content: text }).download("document.pdf");
+  });
+  </script>
+
+  <!-- Equation Popup Script -->
+  <script>
+  const popup = document.getElementById("eq-popup");
+
+  document.querySelectorAll(".numbered-equation").forEach(eq => {
+      eq.addEventListener("mouseenter", (e) => {
+          const latex = eq.innerText.replace(/\\/g, "\\\\");
+          popup.innerHTML =
+            `<b>LaTeX:</b><br>${latex}<br>
+             <button onclick="navigator.clipboard.writeText('${latex}')">Copy</button>`;
+
+          popup.style.left = (e.pageX + 10) + "px";
+          popup.style.top = (e.pageY + 10) + "px";
+          popup.style.display = "block";
+      });
+
+      eq.addEventListener("mouseleave", () => {
+          popup.style.display = "none";
+      });
+  });
+  </script>
+
+</body>
+</html>
