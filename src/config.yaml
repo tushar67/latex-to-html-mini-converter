@@ -1,5 +1,6 @@
+
 input:
-  tex_root: ../sample/main.tex
+  tex_root: ../sample/chapter1.tex
   base_dir: ../sample
 
 output:
@@ -10,4 +11,4 @@ options:
   chunk_size_words: 200
   include_mathjax: true
   copy_images: true
-  html_title: "Converted FCC Docs - Tushar"
+  html_title: "Converted  Docs - Tushar"

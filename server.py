@@ -1,78 +1,79 @@
 import json
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
-
-from src.utils import tokenize
+import pdfkit
+from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 app = Flask(__name__, static_folder=None)
 
-BASE = Path(__file__).parent
-BUILD_DIR = BASE / "output"
-SITE_DIR = BUILD_DIR / "site"
+# MkDocs output directory
+SITE_DIR = Path(__file__).parent / "site"
 
 
-# -------------------------
-# Serve the generated site
-# -------------------------
-@app.route('/')
-def serve_index():
-    return send_from_directory(SITE_DIR, "index.html")
+# ------------------------------------------------------------
+# Serve MkDocs static site (HTML, CSS, JS)
+# ------------------------------------------------------------
+@app.route("/", defaults={"path": "index.html"})
+@app.route("/<path:path>")
+def serve_files(path):
+    requested = SITE_DIR / path
+
+    # Serve file directly if exists
+    if requested.exists() and requested.is_file():
+        return send_from_directory(SITE_DIR, path)
+
+    # If directory → serve index.html inside it
+    if requested.exists() and requested.is_dir():
+        if (requested / "index.html").exists():
+            return send_from_directory(requested, "index.html")
+
+    # If path/page → try path/page/index.html
+    maybe = SITE_DIR / path / "index.html"
+    if maybe.exists():
+        return send_from_directory(SITE_DIR / path, "index.html")
+
+    return abort(404, f"Path not found: {path}")
 
 
-@app.route('/<path:path>')
-def serve_static(path):
-    return send_from_directory(SITE_DIR, path)
+# ------------------------------------------------------------
+# PDF EXPORT ROUTE  (wkhtmltopdf)
+# ------------------------------------------------------------
+@app.route("/api/pdf")
+def export_pdf():
+    page_url = request.args.get("path", "")
+
+    if not page_url:
+        return "Missing ?path=/page/", 400
+
+    # Remove initial slash if present
+    if page_url.startswith("/"):
+        page_url = page_url[1:]
+
+    # Convert /introduction/ -> site/introduction/index.html
+    html_path = SITE_DIR / page_url / "index.html"
+
+    if not html_path.exists():
+        return abort(404, f"HTML page not found: {html_path}")
+
+    # Generate PDF from HTML using wkhtmltopdf
+    try:
+        pdf_bytes = pdfkit.from_file(str(html_path), False)
+    except Exception as e:
+        return f"PDF generation error: {e}", 500
+
+    filename = html_path.parent.name + ".pdf"
+
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
 
 
-# -------------------------
-# Return index.json (keyword index)
-# -------------------------
-@app.route('/api/index')
-def api_index():
-    idx = json.loads((BUILD_DIR / "index.json").read_text())
-    return jsonify(idx)
-
-
-# -------------------------
-# Return raw RAG chunks (no embeddings)
-# -------------------------
-@app.route('/api/rag')
-def api_rag():
-    rag = json.loads((BUILD_DIR / "rag_chunks.json").read_text())
-    return jsonify(rag)
-
-
-# -------------------------
-# Simple keyword search
-# -------------------------
-@app.route('/api/search')
-def api_search():
-    query = request.args.get("q", "").strip().lower()
-    if not query:
-        return jsonify([])
-
-    idx = json.loads((BUILD_DIR / "index.json").read_text())
-    terms = tokenize(query)
-
-    scores = {}
-    for t in terms:
-        postings = idx["inverted"].get(t, [])
-        for p in postings:
-            doc_id = p["doc"]
-            scores[doc_id] = scores.get(doc_id, 0) + p["count"]
-
-    ranked = sorted(scores.items(), key=lambda x: -x[1])
-    docs = idx["docs"]
-
-    results = [{
-        "score": score,
-        "doc": docs[doc_id]
-    } for doc_id, score in ranked]
-
-    return jsonify(results[:20])
-
-
+# ------------------------------------------------------------
+# Start server
+# ------------------------------------------------------------
 if __name__ == "__main__":
-    print("\n🔵 Starting Flask server at http://127.0.0.1:5000\n")
+    print("\n🔵 Flask server running at http://127.0.0.1:5000")
+    print("📄 PDF export available via: /api/pdf?path=/page/")
     app.run(debug=True)

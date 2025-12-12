@@ -1,0 +1,28 @@
+site_name: Tushar Docs
+
+extra_templates:
+  - assets/pdf-button.html
+
+theme:
+  name: material
+  features:
+    - navigation.expand
+    - navigation.sections
+    - toc.integrate
+
+    
+
+nav:
+  - Home: index.md
+  - Introduction: introduction.md
+  - Physics Background: physics_background.md
+  - Overview: overview.md
+  - Installation Guuide: installation.md
+
+markdown_extensions:
+  - pymdownx.arithmatex:
+      generic: true
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+
